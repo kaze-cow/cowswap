@@ -15,7 +15,8 @@ Root rules: [`../../AGENTS.md`](../../AGENTS.md) (global safety, workflow, and v
 - Preview: `pnpm preview`
 - Lint: `pnpx nx run cowswap-frontend:lint`
 - Test: `pnpx nx run cowswap-frontend:test`
-- Single test file: `pnpm exec jest --config apps/cowswap-frontend/jest.config.ts --runTestsByPath apps/cowswap-frontend/src/path/to/file.test.ts --runInBand`
+- Single test file: `pnpm exec jest --config apps/cowswap-frontend/jest.config.mjs --runTestsByPath apps/cowswap-frontend/src/path/to/file.test.ts --runInBand`
+- Test folder: `pnpm exec jest --config apps/cowswap-frontend/jest.config.mjs --runInBand src/path/to/folder` (`--runTestsByPath` only accepts files)
 - i18n (app-only): `pnpx nx run cowswap-frontend:i18n`
 - Cosmos: `pnpm start:cosmos`
 
@@ -32,6 +33,7 @@ Root rules: [`../../AGENTS.md`](../../AGENTS.md) (global safety, workflow, and v
 
 ## Security notes
 - Safe API client token handling is documented in [`docs/safe-api-token.md`](./docs/safe-api-token.md). Treat `REACT_APP_SAFE_API_AUTH_TOKEN` as an intentional public client token unless that document changes.
+- BFF requests (`BFF_BASE_URL`), including those in shared libs CoW Swap uses, `SHOULD` go through `bffFetch` or `BffApiClient` from `@cowprotocol/common-utils` so they carry the captcha JWT. See [`src/modules/captcha/README.md`](./src/modules/captcha/README.md).
 
 ## Module structure and boundaries
 - Organize domain code by module under `src/modules/<domain>/`.
@@ -93,7 +95,7 @@ Root rules: [`../../AGENTS.md`](../../AGENTS.md) (global safety, workflow, and v
 ## Brand variant: dung.fun
 
 - dung.fun is a build-time brand variant of this app, enabled by `REACT_APP_BRAND=dungfun` (inlined by `vite.config.mts` `define`; run via root scripts `start:dungfun` / `build:dungfun`).
-- All dung code lives in `src/modules/dungfun/` and `src/common/brand/`, plus small guarded diffs at these touch points: `vite.config.mts`, `src/cow-react/index.tsx` (analytics noop), `src/lib/localeMessages.ts`, `src/legacy/state/orders/middleware/soundMiddleware.ts` (moo disabled), `src/modules/application/containers/App/RoutesApp.tsx`, `AppContainer.container.tsx`, `App/styled.ts`, `AppMenu/index.tsx`, `common/hooks/useMenuItems.ts`, `theme/getCowswapTheme.ts`, `theme/ThemeConfigUpdater.ts`, `../../libs/common-hooks/src/useFeatureFlags.ts` (Solana flag override), and `../../libs/common-utils/src/getCurrentChainIdFromUrl.ts` (Solana default-chain fallback).
+- All dung code lives in `src/modules/dungfun/` and `src/common/brand/`, plus small guarded diffs at these touch points: `vite.config.mts`, `src/cow-react/index.tsx` (analytics noop), `src/lib/localeMessages.ts`, `src/legacy/state/orders/middleware/soundMiddleware.ts` (moo disabled), `src/modules/application/containers/App/RoutesApp.tsx`, `AppContainer.container.tsx`, `App/styled.ts`, `AppMenu/index.tsx`, `common/hooks/useMenuItems.ts`, `theme/getCowswapTheme.ts`, `theme/ThemeConfigUpdater.ts`, and `../../libs/common-utils/src/getCurrentChainIdFromUrl.ts` (Solana default-chain fallback). Solana no longer needs a `useFeatureFlags` override: upstream made it always available outside the widget.
 - MUST use the inline comparison `process.env['REACT_APP_BRAND'] === 'dungfun'` (not a helper function) wherever a module import must be dead-code-eliminated from cowswap builds (lazy imports, dynamic imports); helpers from `common/brand/brand.constants` are fine for runtime-only logic.
 - MUST NOT edit `.po` catalogs for brand copy: brand string overrides live exclusively in `src/common/brand/dungStrings.ts` and are merged at catalog load.
 - dung.fun forces dark mode; do not add light-theme dung palettes.

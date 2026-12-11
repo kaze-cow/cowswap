@@ -17,6 +17,7 @@ restatement of the design doc.
 - Run one test while iterating: `npx playwright test src/tests/<file>.spec.ts -g "<title substring>"`
 - Smoke only: `pnpx nx run cowswap-e2e-tests:e2e:smoke`
 - Playwright UI mode: `pnpx nx run cowswap-e2e-tests:e2e:ui`
+- RWA app only: `pnpm e2e:rwa` (see "RWA app" below)
 - Lint: `pnpx nx run cowswap-e2e-tests:lint`
 - Unit-test the mocks themselves (pure functions, no browser): `npx tsx --test "src/**/*.test.ts"`
 - Build the Synpress/MetaMask wallet cache (required once, only for the Synpress fixtures — see below):
@@ -71,6 +72,37 @@ Required env vars: `INTEGRATION_TEST_PRIVATE_KEY`, `REACT_APP_NETWORK_URL_111551
   you return. Read `req.body` inside a `postOrder`/similar override and use those values for your
   balance/UI assertions rather than recomputing slippage math yourself.
 
+## RWA app
+
+`src/rwa/` tests `apps/rwa-frontend` through its own `playwright.rwa.config.ts`: it starts `pnpm start:rwa` locally and
+a production build with `pnpm preview:rwa` in CI (both on port 3002, base path `/rwa`), and the default config's
+`testDir` never picks these specs up. They need no env vars, wallet or `mocks` fixture, so they import `test` from
+`@playwright/test` directly and drive `pages/RwaPage.ts`. In CI they run through `e2e-pw-rwa.yml`, and
+`e2e-pw-smoke.yml` skips changes that only touch `src/rwa/` or that config.
+
+- **Don't add a data fixture for a test that only needs chrome.** `RwaPage.goto()` aborts `/rwa/api/*` and every
+  non-local request, then forces the page tall with injected CSS. The header and the home toolbar render without data,
+  so these tests don't depend on CoinGecko or on the shape of an API response.
+- **Keep scroll anchoring off in scroll assertions.** Once the aborted requests give up, the market overview collapses
+  and Chrome's scroll anchoring moves `scrollY` with no input, while `overflow: hidden` is correctly applied. It looked
+  like a broken lock in about a third of the runs under CPU load. The injected CSS sets `overflow-anchor: none`.
+- **A scroll check needs real input, not `window.scrollTo`.** `overflow: hidden` blocks user scrolling but not
+  programmatic scrolling, so a programmatic check passes with the lock gone.
+- **Prove a new negative check by removing what it guards.** "The page didn't move" also holds when the wheel never
+  arrived, the page was too short to scroll, or a scrollable element took the input. So the wheel helper waits for the
+  page to receive the `wheel` event, each test first confirms the page scrolls, and `expectLocked` fails if a scrollable
+  element sits under the pointer. With real data the drawer's list overflows and takes a wheel at the screen's centre,
+  leaving the page still with the lock gone, so the drawer tests wheel over the backdrop.
+- **Don't add a touch test for the filters drawer.** With the CSS rule removed, a swipe still leaves the page still,
+  most likely through Base UI's own handling, so the test wouldn't guard the rule.
+- **Send touch input with CDP `Input.dispatchTouchEvent`, not `Input.synthesizeScrollGesture`.** The gesture scrolled
+  the page on macOS and never on the Linux CI runner, so passing locally didn't prove it worked. Both need Chromium,
+  and neither covers iOS Safari.
+- **Run these on Chromium only.** Firefox 111-120 has no `:has()`, a documented, accepted limit of the lock rules.
+- **Check who owns port 3002 before trusting a run.** Any 200 from `localhost:3002/rwa` counts as the server, so with
+  another worktree's `pnpm start:rwa` up, the tests run against that checkout, even mid-build in CI mode. Check with
+  `lsof -nP -iTCP:3002 -sTCP:LISTEN`, then `lsof -a -p <pid> -d cwd`.
+
 ## Using mocks
 
 `mocks` is auto-installed for every test (you don't need to request it to get the lockdown/reset
@@ -102,6 +134,9 @@ behavior, only to call its methods). Sub-mocks:
 
 ## Debugging failed tests
 
+- **Use the Node version in `.nvmrc`.** Under Node 26, `playwright install` with this suite's Playwright 1.49.1 hangs
+  while extracting the browser, with no error. Without a version manager, `pnpm --config.use-node-version=<version> exec
+  node -v` fetches that version into `~/Library/pnpm/nodejs/<version>/bin` (macOS) without changing the global Node.
 - **Check for a stray dev server or RPC proxy before starting a run**, especially your own from an
   earlier session: `lsof -nP -iTCP:3000 -sTCP:LISTEN` and `lsof -nP -iTCP:18545 -sTCP:LISTEN` (18545 is
   the fixed RPC-proxy port, shared for the whole run and baked into the Synpress/MetaMask cache). If
@@ -164,7 +199,7 @@ never a logic bug in the test — check infrastructure contention first.
   inside a test body) still wins for the token it cares about — this one only catches what nothing
   more specific claimed.
 - **A multi-row UI read can tear across a re-render — read the whole snapshot atomically, not row
-  by row.** `[CS-127]`/`[CS-128]` each read four tooltip rows (`Before costs`/`Protocol fee`/
+  by row.** `[CS-127]` read four tooltip rows (`Before costs`/`Protocol fee`/
   `Network costs`/`To`) as four separately-awaited `readRowAmount()` calls, then computed a ratio
   from them. The swap form fires its own default-amount probe quote before the typed amount's real
   quote lands (same root cause as the "full wallet balance" case already noted above, just a
@@ -464,14 +499,11 @@ never a logic bug in the test — check infrastructure contention first.
   `Min. to receive` — assert presence instead. For Near Intents specifically, both the quote's `sellAmount`
   and `buyAmount` come from the same static signed fixture, so its bridge-stop `Min. to receive` is an
   absolute number from that fixture, unrelated to whatever amount the test actually trades.
-- **Solana availability needs two independent flags, Bitcoin needs only one.** `isSolBridgeEnabled` /
+- **Solana as a bridge destination needs one flag, like Bitcoin.** `isSolBridgeEnabled` /
   `isBtcBridgeEnabled` (the LD-bypass flags above) gate chain *availability* in
-  `useSupportedTargetChains`, but Solana additionally needs `isSolanaEnabled` for `CHAIN_INFO` to have a
-  Solana entry to look up at all (`libs/common-const/src/featureFlags.ts` exports the resolved
-  `IS_SOLANA_ENABLED` boot flag, read once at module load — before LaunchDarkly's client exists — so it
-  honors the same `window.__COWSWAP_E2E_FEATURE_FLAGS__` override the other LD-bypass flags above use).
-  Set it via the `installLaunchDarkly` mock's `setFlag('isSolanaEnabled', true)`, applied via
-  `context.addInitScript` before navigating — same mechanism as `isSolBridgeEnabled`/`isBtcBridgeEnabled`.
+  `useSupportedTargetChains`, and that is all Solana needs — `CHAIN_INFO` always carries its entry.
+  Solana as a *source* chain is not flagged at all: `useIsSolanaAvailable` only turns it off inside the
+  injected widget, so it is on for every ordinary test run.
 - **Near Intents' real dest-tokens fixture has no usable exact-"BTC" entry.** Its one `blockchain: "btc"`
   token with `symbol: "BTC"` (`nep141:btc.omft.near`) is on the SDK's own hardcoded deprecated-asset-id
   list and gets filtered out client-side; the only Bitcoin-chain token that survives is
@@ -496,6 +528,39 @@ never a logic bug in the test — check infrastructure contention first.
   amount a given test's sell leg actually produces — `mocks/bungee.ts`'s `/quote` handler scales every
   amount field (and their USD counterparts) proportionally to the live `inputAmount` query param to keep
   the fixture's own input:output ratio (and therefore price impact) realistic for any sell amount.
+
+## Solana and multi-chain wallets (`chain-family-switch.spec.ts`)
+
+- **The two chain families are discovered through completely different mechanisms, so a mock wallet
+  needs both.** AppKit's wagmi adapter finds EVM wallets over EIP-6963 (`mockWallet/injectedShim.ts`
+  announces one); its Solana adapter finds Solana wallets over the Wallet Standard
+  (`watchStandard` -> `@wallet-standard/app`), which `mockWallet/solanaStandardShim.ts` registers by
+  dispatching `wallet-standard:register-wallet` and answering `wallet-standard:app-ready`. A wallet
+  missing any of `standard:connect`, `standard:events` and one of
+  `solana:signTransaction`/`solana:signAndSendTransaction` is filtered out by
+  `isWalletAdapterCompatibleStandardWallet` before AppKit ever sees it — it does not appear in the
+  modal and nothing says why.
+- **What makes one wallet cover both families is its NAME, not anything structural.**
+  `ConnectorController.mergeMultiChainConnectors` groups connectors by canonical name, so the two
+  shims registering as "E2E Wallet" become a single `MULTI_CHAIN` entry (AppKit then shows a
+  "Select Chain" step, `data-testid=wui-list-chain-{solana,eip155}`), and registering under
+  different names leaves two single-family wallets. `mockWalletNamespaces` is the switch.
+- **A Solana account reaches CoW API endpoints that used to be hex-only.** `accountOrders`'
+  catalogue entry matches a base58 address as well as an EVM one; a new endpoint added for an
+  account path needs the same, or the request falls through and fails the test at teardown.
+- **`tokens.searchAndPick()` cannot be used for a sell token in the other chain family.** The
+  confirmation opens *over* the still-open picker and waits for an answer, so the close wait never
+  resolves. Use `tokens.pick()` (no close wait), answer through `ChainFamilySwitchModal`, and
+  `tokens.close()` if the flow leaves the picker up — declining does.
+- **MetaMask is a deliberate exception and needs no real wallet to test.** The desktop extension
+  switches seamlessly like any dual-family wallet ([CF-06], via `mockWalletBrand: 'metamask'` plus
+  `mockWalletNamespaces: 'both'`, which gives it the `rdns` and name the app matches on); its in-app
+  browser and its WalletConnect sessions take the disconnect path instead. Only the extension is
+  covered here: the other two turn on `isMobile` and on a WalletConnect session, and a mobile user
+  agent also changes which connectors the app builds (`getConnectors`), so the mock wallet no longer
+  stands for the wallet under test. Those two live in `connectSameWalletForNamespace.test.ts`.
+- **Solana's default sell token renders as `WSOL`, not `SOL`** (wrapped native, same as the EVM
+  chains' `WETH`/`WXDAI` defaults).
 
 ## Known issues (discovered this session, unresolved)
 

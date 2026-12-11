@@ -11,7 +11,6 @@ import { walletBarSlotAtom } from '../model/walletBarSlotAtom'
 
 import { ConnectButton } from '@/features/connect-wallet'
 
-/** The wallet, in a bar fixed to the bottom of the screen at 960px and below */
 export function WalletBar(): ReactNode {
   const setSlot = useSetAtom(walletBarSlotAtom)
 

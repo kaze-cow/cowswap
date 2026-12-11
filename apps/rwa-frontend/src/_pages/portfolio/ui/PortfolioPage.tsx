@@ -4,13 +4,13 @@ import { PortfolioView } from './PortfolioView'
 
 import type { Metadata } from 'next'
 
-import { getAssetSummaries } from '@/entities/asset/index.server'
+import { getAllAssetSummaries } from '@/entities/asset/index.server'
 import { buildPageMetadata } from '@/shared/lib/seo/index.server'
 
 export const metadata: Metadata = {
   ...buildPageMetadata({
     title: 'Portfolio',
-    description: 'Your holdings of tokens referencing stocks and ETFs, open orders and trades across networks.',
+    description: 'Your tokenized asset holdings, open orders and trades across networks.',
     path: '/portfolio',
   }),
   // The content depends on the connected wallet
@@ -18,5 +18,5 @@ export const metadata: Metadata = {
 }
 
 export function PortfolioPage(): ReactNode {
-  return <PortfolioView assets={getAssetSummaries()} />
+  return <PortfolioView assets={getAllAssetSummaries()} />
 }

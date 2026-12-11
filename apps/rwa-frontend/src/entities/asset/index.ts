@@ -7,6 +7,8 @@ export {
   assetQueryAtomFamily,
   assetQueryOptions,
   assetQuotesQueryOptions,
+  assetStockQueryAtomFamily,
+  assetStockQueryOptions,
   assetTokenStatsQueryOptions,
   assetsByTickersQueryOptions,
   assetsPageQueryOptions,
@@ -20,6 +22,7 @@ export {
   RWA_ASSET_TYPES,
   RWA_CHART_RANGES,
   RWA_CHART_TYPES,
+  RWA_MARKET_KINDS,
   RWA_QUOTE_SIDES,
   RWA_SORT_FIELDS,
   type RwaAsset,
@@ -32,6 +35,7 @@ export {
   type RwaAssetsFilter,
   type RwaAssetsPage,
   type RwaAssetsSearchResult,
+  type RwaAssetStock,
   type RwaAssetTokenStats,
   type RwaAssetType,
   type RwaAssetWithMarket,
@@ -43,6 +47,7 @@ export {
   type RwaChartRange,
   type RwaChartType,
   type RwaMarketData,
+  type RwaMarketKind,
   type RwaMarketOverview,
   type RwaMarketOverviewItem,
   type RwaMarketOverviewTotals,
@@ -50,6 +55,7 @@ export {
   type RwaNewsItem,
   type RwaQuoteSide,
   type RwaRegistry,
+  type RwaStockMarket,
   type RwaSortField,
   type RwaSortOrder,
   type RwaToken,
@@ -62,14 +68,17 @@ export {
   type RwaTradingPause,
   type RwaTradingTime,
 } from './model/types'
+export { isListedAsset, isRwaChain, RWA_CHAIN_IDS } from './model/networks'
+export { RWA_REGISTRY_EDIT_URL } from './model/registryEditUrl'
 export { AssetStats } from './ui/AssetStats'
 export { DividendNotes } from './ui/DividendNotes'
-export { pointsToCandles } from './lib/chartBars'
+export { pointsToCandles, withLatestPrice } from './lib/chartBars'
 export { PriceChart } from './ui/PriceChart'
 export { getDefaultSortOrder } from './model/assetsQuery'
 export {
   getDividendModel,
   getDividendNote,
+  getDividendNotes,
   getIssuerLegalDocsUrl,
   isWrappedXStock,
   RWA_ISSUERS,
@@ -77,7 +86,9 @@ export {
   type RwaDividendNote,
   type RwaIssuer,
 } from './model/issuers'
+export { ASSET_FROM_SEARCH_PARAM, ASSET_TOKEN_SEARCH_PARAM, type AssetPageOrigin, getAssetPath } from './lib/assetPath'
 export { getDailyStats, type RwaDailyStats } from './lib/dailyStats'
 export { getTokenKey } from './lib/tokenKey'
 export { getTokenUsdPrice } from './lib/tokenUsdPrice'
 export { isUsMarketOpen } from './lib/usMarketStatus'
+export { type RwaRelatedAsset } from './model/relatedAssets'

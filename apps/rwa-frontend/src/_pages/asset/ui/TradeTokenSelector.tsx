@@ -3,7 +3,8 @@
 import { useAtomValue, useSetAtom } from 'jotai'
 import { type ReactNode, useId, useState } from 'react'
 
-import { useConnection } from 'wagmi'
+import { useIsMutating } from '@tanstack/react-query'
+import { useConnection, useSwitchChain } from 'wagmi'
 
 import {
   isQuoteUnavailable,
@@ -17,14 +18,17 @@ import styles from './TradeTokenSelector.module.css'
 import { TRADE_SIDES } from '../config/tradeSides'
 import { getBestQuoteLabel, getCollapsedQuotedTokens, isRankedQuote } from '../lib/quotedTokens'
 import { formatTokenStat } from '../lib/tokenStat'
-import { tradeSideAtom, tradeTokenKeyAtom } from '../model/tradeSelectionAtoms'
-import { useSelectTradeNetwork } from '../model/useSelectTradeToken'
+import { trackTradeTokenSelect } from '../lib/tradeAnalytics'
+import { tradeTokenKeyAtom } from '../model/tradeSelectionAtoms'
+import { useIsWalletOffTradeNetwork, useSelectTradeNetwork, useSelectTradeSide } from '../model/useSelectTradeToken'
+import { SWITCH_CHAIN_MUTATION_KEY } from '../model/useSwitchWalletToTradeNetwork'
 
 import type { QuotedToken } from '../lib/quotedTokens'
 import type { TradeSelection } from '../model/useTradeSelection'
 
 import { assetQueryAtomFamily, getTokenKey, type RwaAsset, type RwaMarketData } from '@/entities/asset'
 import { ConnectButton } from '@/features/connect-wallet'
+import { trackEvent } from '@/shared/lib/analytics'
 import { getChainLabel } from '@/shared/lib/chain'
 import { ChevronDownIcon, InfoIcon } from '@/shared/ui/icons'
 import { useNetworkOptions } from '@/shared/ui/network-logos'
@@ -58,7 +62,7 @@ interface TradeTokenSelectorProps {
 
 export function TradeTokenSelector({ asset, selection }: TradeTokenSelectorProps): ReactNode {
   const market = useAtomValue(assetQueryAtomFamily(asset.ticker)).data?.market
-  const setSide = useSetAtom(tradeSideAtom)
+  const selectSide = useSelectTradeSide(asset.ticker)
   const setTokenKey = useSetAtom(tradeTokenKeyAtom)
   const { isConnected } = useConnection()
   const { side, chainId, quotedTokens, bestToken, assetToken, isAutoSelected, isQuotesLoading, quotesError } = selection
@@ -85,7 +89,7 @@ export function TradeTokenSelector({ asset, selection }: TradeTokenSelectorProps
               type="button"
               aria-pressed={option === side}
               data-trade-side={option}
-              onClick={() => setSide(option)}
+              onClick={() => selectSide(option)}
             >
               {title}
             </button>
@@ -94,7 +98,6 @@ export function TradeTokenSelector({ asset, selection }: TradeTokenSelectorProps
         <NetworkSelect asset={asset} chainId={chainId} />
       </div>
       <div className={styles.tableHeader}>
-        <span className={styles.tokenTitle}>Stock token</span>
         {!isAutoSelected && (
           <Tooltip className={styles.autoTrigger} content={`Trade the token with the ${bestQuoteLabel.toLowerCase()}`}>
             <button type="button" className={styles.auto} onClick={() => setTokenKey(null)}>
@@ -124,7 +127,10 @@ export function TradeTokenSelector({ asset, selection }: TradeTokenSelectorProps
               bestQuoteLabel={quoted.token === shownBestToken ? bestQuoteLabel : null}
               isSelected={quoted.token === assetToken}
               isLoading={isQuotesLoading}
-              onSelect={() => setTokenKey(getTokenKey(quoted.token))}
+              onSelect={() => {
+                setTokenKey(getTokenKey(quoted.token))
+                trackTradeTokenSelect(asset.ticker, quoted.token, side, 'trade_widget')
+              }}
             />
           </li>
         ))}
@@ -150,6 +156,7 @@ export function TradeTokenSelector({ asset, selection }: TradeTokenSelectorProps
           <span> to trade this tokenized asset.</span>
         </div>
       )}
+      <SwitchNetworkPrompt chainId={chainId} />
     </div>
   )
 }
@@ -173,7 +180,34 @@ function NetworkSelect({ asset, chainId }: { asset: RwaAsset; chainId: number })
   const selectNetwork = useSelectTradeNetwork()
   const options = useNetworkOptions([...new Set(asset.tokens.map((token) => token.chainId))], 20)
 
-  return <Select variant="filled" aria-label="Network" value={chainId} options={options} onChange={selectNetwork} />
+  const onChange = (selectedChainId: number): void => {
+    selectNetwork(selectedChainId)
+    trackEvent('trade_network_select', { ticker: asset.ticker, chainId: selectedChainId })
+  }
+
+  return <Select variant="filled" aria-label="Network" value={chainId} options={options} onChange={onChange} />
+}
+
+function SwitchNetworkPrompt({ chainId }: { chainId: number }): ReactNode {
+  const isWalletOffTradeNetwork = useIsWalletOffTradeNetwork(chainId)
+  const { mutate: switchChain } = useSwitchChain()
+  const isSwitchPending = useIsMutating({ mutationKey: SWITCH_CHAIN_MUTATION_KEY }) > 0
+
+  if (!isWalletOffTradeNetwork) return null
+
+  return (
+    <div className={styles.connectPrompt}>
+      <button
+        type="button"
+        className={styles.switchNetwork}
+        disabled={isSwitchPending}
+        onClick={() => switchChain({ chainId })}
+      >
+        Switch to {getChainLabel(chainId)}
+      </button>
+      <span> to trade these tokens. Your wallet is on another network.</span>
+    </div>
+  )
 }
 
 function TradeTokenOption({
@@ -186,7 +220,8 @@ function TradeTokenOption({
 }: TradeTokenOptionProps): ReactNode {
   const isDisabled = isQuoteUnavailable(quoted, isLoading)
   const isChecked = isSelected && !isDisabled
-  const { stats } = quoted
+  const { stats, token } = quoted
+  const marketCap = token.coingeckoId ? market?.tokens[token.coingeckoId]?.marketCap : undefined
 
   return (
     <button
@@ -202,7 +237,7 @@ function TradeTokenOption({
         <TradeTokenName quoted={quoted} bestQuoteLabel={bestQuoteLabel} />
         <span className={styles.stats}>
           <span>
-            Onchain cap <strong>{formatTokenStat(stats?.onchainCap)}</strong>
+            Tokenized market cap <strong>{formatTokenStat(marketCap)}</strong>
           </span>
           <span aria-hidden="true">·</span>
           <span>

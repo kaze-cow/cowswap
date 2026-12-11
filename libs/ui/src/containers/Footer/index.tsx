@@ -1,6 +1,6 @@
 import { ReactNode, useRef, useState } from 'react'
 
-import { Category, toGtmEvent } from '@cowprotocol/analytics'
+import { Category, isCookieConsentRequired, openCookieSettings, toGtmEvent } from '@cowprotocol/analytics'
 import svgArrowRightCircularSrc from '@cowprotocol/assets/images/arrow-right-circular.svg'
 import { useTheme } from '@cowprotocol/common-hooks'
 
@@ -16,6 +16,7 @@ import { FooterAnimation } from './footerAnimation'
 import {
   BottomRight,
   BottomText,
+  CookieSettingsButton,
   Description,
   FooterBottom,
   FooterBottomLogos,
@@ -96,6 +97,19 @@ const FooterLink = ({ href, external, label, utmSource: _utmSource, utmContent, 
   )
 }
 
+function FooterCopyright(): ReactNode {
+  return (
+    <BottomText>
+      &copy; CoW DAO - {new Date().getFullYear()}
+      {isCookieConsentRequired() && (
+        <CookieSettingsButton type="button" onClick={openCookieSettings}>
+          Cookie settings
+        </CookieSettingsButton>
+      )}
+    </BottomText>
+  )
+}
+
 export const Footer = ({
   description = GLOBAL_FOOTER_DESCRIPTION,
   navItems,
@@ -112,7 +126,7 @@ export const Footer = ({
   const footerRef = useRef<HTMLDivElement>(null)
   const theme = useTheme()
   const resolvedNavItems = navItems ?? getGlobalFooterNavItems(isRwaEnabled)
-  const productLogoLinks = getProductLogoLinks(isRwaEnabled)
+  const productLogoLinks = getProductLogoLinks()
 
   // TODO: Add proper return type annotation
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
@@ -179,14 +193,14 @@ export const Footer = ({
         </>
       )}
       <FooterBottom maxWidth={maxWidth}>
-        <BottomText>&copy; CoW DAO - {new Date().getFullYear()}</BottomText>
+        <FooterCopyright />
         <FooterBottomLogos>
           {productLogoLinks.map((product, index) => (
             <ProductLogo
               key={index}
               variant={product.productVariant}
               logoIconOnly={false}
-              overrideColor={!theme.darkMode ? `var(${UI.COLOR_NEUTRAL_40})` : `var(${UI.COLOR_NEUTRAL_40})`}
+              overrideColor={`var(--footerLogoColor, var(${UI.COLOR_NEUTRAL_40}))`}
               overrideHoverColor={`var(${UI.COLOR_NEUTRAL_98})`}
               height={24}
               href={product.href}

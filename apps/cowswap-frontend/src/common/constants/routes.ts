@@ -50,6 +50,8 @@ export const Routes = {
   FAQ_ETH_FLOW: '/faq/sell-native',
   PLAY_COWRUNNER: '/play/cow-runner',
   PLAY_MEVSLICER: '/play/mev-slicer',
+  GRAFFITI: '/graffiti',
+  GRAFFITI_CLAIM: '/graffiti/claim',
   ANYSWAP_AFFECTED: '/anyswap-affected-users',
   CHAT: '/chat',
   DOCS: '/docs',
@@ -107,10 +109,10 @@ export const HOOKS_STORE_MENU_ITEM: I18nIMenuItem = {
 
 export const RWA_MENU_ITEM: I18nIMenuItem = {
   route: Routes.RWA,
-  label: msg`RWA`,
-  description: msg`Trade tokenized real-world assets`,
+  label: msg`Stocks`,
+  description: msg`Explore tokenized stocks, ETFs and commodities`,
   badge: msg`New`,
-  badgeType: BadgeTypes.ALERT,
+  badgeType: BadgeTypes.ALERT2,
 }
 
 export const YIELD_MENU_ITEM: I18nIMenuItem = {

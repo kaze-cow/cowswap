@@ -16,6 +16,7 @@ import { useTradeSelection } from '../model/useTradeSelection'
 import {
   assetQueryAtomFamily,
   DividendNotes,
+  getDividendNotes,
   getIssuerLegalDocsUrl,
   getTokenKey,
   type RwaAsset,
@@ -28,13 +29,14 @@ import { getChainLabel, getExplorerAddressUrl } from '@/shared/lib/chain'
 import { formatPercent, formatUsd, shortenAddress } from '@/shared/lib/format'
 import { InfoIcon } from '@/shared/ui/icons'
 import { useNetworkOptions } from '@/shared/ui/network-logos'
+import { ResetFiltersButton } from '@/shared/ui/reset-filters-button'
 import { Select } from '@/shared/ui/select'
 import { StatusMessage } from '@/shared/ui/status-message'
 import { TokenLogo } from '@/shared/ui/token-logo'
 import { Tooltip } from '@/shared/ui/tooltip'
 
 const TOKEN_METRICS_HINT =
-  'Per token and network, from CoinGecko. Onchain market cap is the token supply on the network times the token price. 24h DEX volume is the DEX trading of the token on the network over the last 24 hours.'
+  'From CoinGecko. Tokenized market cap is the value of the tokens held by investors, summed over every network the token is on, so listings of one token on different networks show the same value. 24h DEX volume is the DEX trading of the token on the network over the last 24 hours.'
 
 interface DividendNotesToggleProps {
   isExpanded: boolean
@@ -63,11 +65,12 @@ interface VsStockProps {
 export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
   const market = useAtomValue(assetQueryAtomFamily(asset.ticker)).data?.market
   const selectedToken = useTradeSelection(asset)?.assetToken
-  const selectTradeToken = useSelectTradeToken()
+  const selectTradeToken = useSelectTradeToken(asset.ticker)
   const [issuer, setIssuer] = useState<string | null>(null)
   const [network, setNetwork] = useState<number | null>(null)
   const [areDividendNotesShown, setAreDividendNotesShown] = useState(false)
   const dividendNotesId = useId()
+  const hasDividendNotes = useMemo(() => getDividendNotes(asset.tokens).length > 0, [asset.tokens])
 
   const issuers = useMemo(() => [...new Set(asset.tokens.map((token) => token.issuer))], [asset.tokens])
   const chainIds = useMemo(() => [...new Set(asset.tokens.map((token) => token.chainId))], [asset.tokens])
@@ -77,9 +80,11 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
     [asset.tokens, market?.sharesPerToken],
   )
   const statsByKey = useTokenStatsByKey(asset.ticker)
+  const getTokenMarket = (token: RwaToken): RwaTokenMarketData | undefined =>
+    token.coingeckoId ? market?.tokens[token.coingeckoId] : undefined
   const tokens = asset.tokens
     .filter((token) => (issuer === null || token.issuer === issuer) && (network === null || token.chainId === network))
-    .sort((a, b) => compareOnchainCaps(statsByKey.get(getTokenKey(a)), statsByKey.get(getTokenKey(b))))
+    .sort((a, b) => compareMarketCaps(getTokenMarket(a), getTokenMarket(b)))
 
   return (
     <section className={styles.section} aria-labelledby="stock-tokens-title">
@@ -90,8 +95,8 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
             {asset.tokens.length} {asset.tokens.length === 1 ? 'listing' : 'listings'}
           </span>
         </div>
-        <div className={styles.filters}>
-          <div className={styles.issuerFilter}>
+        <div className={styles.controls}>
+          <div className={styles.filters}>
             <Select
               variant="small"
               aria-label="Issuer"
@@ -102,19 +107,30 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
               ]}
               onChange={setIssuer}
             />
+            <Select
+              variant="small"
+              aria-label="Network"
+              value={network}
+              options={[{ value: null, label: 'All networks' }, ...networkOptions]}
+              onChange={setNetwork}
+            />
+            {(issuer !== null || network !== null) && (
+              <ResetFiltersButton
+                variant="small"
+                onClick={() => {
+                  setIssuer(null)
+                  setNetwork(null)
+                }}
+              />
+            )}
+          </div>
+          {hasDividendNotes && (
             <DividendNotesToggle
               isExpanded={areDividendNotesShown}
               controls={dividendNotesId}
               onToggle={() => setAreDividendNotesShown((shown) => !shown)}
             />
-          </div>
-          <Select
-            variant="small"
-            aria-label="Network"
-            value={network}
-            options={[{ value: null, label: 'All networks' }, ...networkOptions]}
-            onChange={setNetwork}
-          />
+          )}
         </div>
       </div>
       {areDividendNotesShown && (
@@ -123,25 +139,13 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
       {tokens.length ? (
         <div className={tableStyles.scroll}>
           <table className={tableStyles.table}>
-            <thead>
-              <tr>
-                <th>Stock token / issuer</th>
-                <th className={tableStyles.numeric}>Token price / share</th>
-                <th className={tableStyles.numeric}>24h DEX volume</th>
-                <th className={`${tableStyles.numeric} ${tableStyles.sorted}`} aria-sort="descending">
-                  <span aria-hidden="true">↓</span> Onchain market cap
-                </th>
-                <th>
-                  <span className={styles.visuallyHidden}>Trade</span>
-                </th>
-              </tr>
-            </thead>
+            <StockTokensTableHead />
             <tbody>
               {tokens.map((token) => (
                 <StockTokenRow
                   key={getTokenKey(token)}
                   token={token}
-                  market={token.coingeckoId ? market?.tokens[token.coingeckoId] : undefined}
+                  market={getTokenMarket(token)}
                   stats={statsByKey.get(getTokenKey(token))}
                   sharesPerToken={priceSharesPerToken[getTokenKey(token)] ?? null}
                   stockPrice={market?.price}
@@ -161,21 +165,20 @@ export function StockTokens({ asset }: { asset: RwaAsset }): ReactNode {
 }
 
 /** Highest first, unknown caps last */
-function compareOnchainCaps(a: RwaTokenNetworkStats | undefined, b: RwaTokenNetworkStats | undefined): number {
-  return (b?.onchainCap ?? -1) - (a?.onchainCap ?? -1)
+function compareMarketCaps(a: RwaTokenMarketData | undefined, b: RwaTokenMarketData | undefined): number {
+  return (b?.marketCap ?? -1) - (a?.marketCap ?? -1)
 }
 
 function DividendNotesToggle({ isExpanded, controls, onToggle }: DividendNotesToggleProps): ReactNode {
   return (
     <button
       type="button"
-      className={styles.infoButton}
-      aria-label="How issuers pass on dividends"
+      className={styles.dividendNotesButton}
       aria-expanded={isExpanded}
       aria-controls={controls}
       onClick={onToggle}
     >
-      <InfoIcon />
+      How dividends reach holders
     </button>
   )
 }
@@ -194,7 +197,7 @@ function IssuerLegalDocs({ issuers }: { issuers: string[] }): ReactNode {
       <span className={styles.legalDocsTitle}>Issuer legal docs</span>
       {links.map(({ issuer, url }) => (
         <a key={issuer} href={url} target="_blank" rel="noopener noreferrer">
-          {issuer} <span aria-hidden="true">↗</span>
+          {issuer}&nbsp;<span aria-hidden="true">↗</span>
         </a>
       ))}
     </p>
@@ -219,7 +222,7 @@ function StockTokenRow({
     <tr className={isSelected ? styles.selected : undefined} aria-current={isSelected || undefined}>
       <td>
         <div className={styles.token}>
-          <TokenLogo symbol={token.symbol} logoUrl={market?.logoUrl} chainId={token.chainId} />
+          <TokenLogo symbol={token.symbol} logoUrl={market?.logoUrl} chainId={token.chainId} token={token} />
           <div className={styles.tokenText}>
             <span className={styles.tokenTitle}>
               <span className={styles.symbol}>{token.symbol}</span>
@@ -227,7 +230,7 @@ function StockTokenRow({
                 {' · '}
                 {legalDocsUrl ? (
                   <a href={legalDocsUrl} target="_blank" rel="noopener noreferrer">
-                    {token.issuer} <span aria-hidden="true">↗</span>
+                    {token.issuer}&nbsp;<span aria-hidden="true">↗</span>
                   </a>
                 ) : (
                   token.issuer
@@ -238,7 +241,7 @@ function StockTokenRow({
               {network} ·{' '}
               {explorerUrl ? (
                 <a href={explorerUrl} target="_blank" rel="noopener noreferrer">
-                  {shortenAddress(token.address)} <span aria-hidden="true">↗</span>
+                  {shortenAddress(token.address)}&nbsp;<span aria-hidden="true">↗</span>
                 </a>
               ) : (
                 shortenAddress(token.address)
@@ -254,7 +257,7 @@ function StockTokenRow({
         ) : null}
       </td>
       <td className={tableStyles.numeric}>{formatTokenStat(stats?.dexVolume24h)}</td>
-      <td className={tableStyles.numeric}>{formatTokenStat(stats?.onchainCap)}</td>
+      <td className={tableStyles.numeric}>{formatTokenStat(market?.marketCap)}</td>
       <td>
         <div className={styles.actions}>
           <button
@@ -276,6 +279,24 @@ function StockTokenRow({
         </div>
       </td>
     </tr>
+  )
+}
+
+function StockTokensTableHead(): ReactNode {
+  return (
+    <thead>
+      <tr>
+        <th>Stock token / issuer</th>
+        <th className={tableStyles.numeric}>Token price / share</th>
+        <th className={tableStyles.numeric}>24h DEX volume</th>
+        <th className={`${tableStyles.numeric} ${tableStyles.sorted}`} aria-sort="descending">
+          <span aria-hidden="true">↓</span> Tokenized market cap
+        </th>
+        <th>
+          <span className={styles.visuallyHidden}>Trade</span>
+        </th>
+      </tr>
+    </thead>
   )
 }
 
