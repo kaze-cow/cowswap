@@ -14,3 +14,4 @@ export * from './types'
 
 // State atoms
 export { ordersProgressBarStateAtom } from './state/atoms'
+export { buildSolverCompetition } from './hooks/useOrderProgressBarProps'

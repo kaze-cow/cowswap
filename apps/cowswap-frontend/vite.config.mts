@@ -62,13 +62,13 @@ function dungfunHtmlPlugin(): Plugin {
         )
         .replace(
           /<meta property="og:image" content="[^"]*" \/>/,
-          `<meta property="og:image" content="/brand/og-meta-dungfun.png" />`,
+          `<meta property="og:image" content="https://dung.fun/brand/og-meta-dungfun.png" />`,
         )
         .replace(
           /<meta name="twitter:image" content="[^"]*" \/>/,
-          `<meta name="twitter:image" content="/brand/og-meta-dungfun.png" />`,
+          `<meta name="twitter:image" content="https://dung.fun/brand/og-meta-dungfun.png" />`,
         )
-        .replace(/<meta property="og:url"[^>]*>\s*/, '')
+        .replace(/<meta property="og:url" content="[^"]*" \/>/, `<meta property="og:url" content="https://dung.fun" />`)
         .replace(/<meta name="twitter:site"[^>]*>\s*/, '')
         .replace(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="/brand/favicon.svg" />')
         .replace(/<link rel="icon"[^>]*>\s*/g, '<link rel="icon" type="image/svg+xml" href="/brand/favicon.svg" />\n  ')

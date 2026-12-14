@@ -14,6 +14,13 @@ const DUNG_GLOBAL_STYLES = css`
     text-transform: lowercase !important;
   }
 
+  /* Solana Base58 (and EVM checksummed) addresses are case-sensitive: never
+     lowercase what the user types or what is rendered as an address */
+  input,
+  textarea {
+    text-transform: none !important;
+  }
+
   svg text,
   svg tspan {
     text-transform: uppercase !important;

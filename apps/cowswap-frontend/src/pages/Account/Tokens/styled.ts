@@ -1,9 +1,21 @@
 import { Media, UI } from '@cowprotocol/ui'
 
 import { ChevronDown } from 'react-feather'
-import styled from 'styled-components/macro'
+import styled, { css } from 'styled-components/macro'
 
 import Column from 'legacy/components/Column'
+
+import { isDungfunBrand } from 'common/brand/brand.constants'
+
+// dung.fun: the account page is transparent in CoW Swap, but the barnyard
+// illustration behind it makes the side menu and titles unreadable
+const DUNG_ACCOUNT_PANEL = css`
+  background: var(${UI.COLOR_PAPER});
+  border: 1px solid var(${UI.COLOR_PAPER_DARKEST});
+  border-radius: 24px;
+  padding: 16px;
+  margin-top: 16px;
+`
 
 export const MenuWrapper = styled.div`
   position: relative;
@@ -80,6 +92,8 @@ export const Wrapper = styled.div`
       min-width: 0;
     }
   }
+
+  ${isDungfunBrand() ? DUNG_ACCOUNT_PANEL : ''}
 `
 
 export const AccountPageWrapper = styled.div`

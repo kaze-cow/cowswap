@@ -26,6 +26,7 @@ interface ProgressContentProps {
   surplusPercentValue: string
   randomBenefit: string
   shouldShowSurplus: boolean
+  hideRandomBenefit?: boolean
   auctionValidFrom?: number
 }
 
@@ -40,8 +41,9 @@ export function RenderProgressTopSection({
   surplusData,
   debugForceShowSurplus = false,
   randomBenefit = '',
+  hideRandomBenefit = false,
   auctionValidFrom,
-}: Pick<OrderProgressBarProps, 'stepName' | 'order' | 'countdown' | 'chainId' | 'surplusData'> & {
+}: Pick<OrderProgressBarProps, 'stepName' | 'order' | 'countdown' | 'chainId' | 'surplusData' | 'hideRandomBenefit'> & {
   debugForceShowSurplus?: boolean
   randomBenefit?: string
   auctionValidFrom?: number
@@ -58,6 +60,10 @@ export function RenderProgressTopSection({
   const shouldShowSurplus = debugForceShowSurplus || Boolean(showSurplus)
   const surplusPercentValue = surplusPercent ? parseFloat(surplusPercent).toFixed(2) : t`N/A`
 
+  // the whole finished card (image + "did you know?"/surplus tagline) only
+  // survives suppression when there is an actual surplus to celebrate
+  const hideBenefitCard = hideRandomBenefit && !shouldShowSurplus
+
   const isFinishedStep =
     stepName === OrderProgressBarStepName.FINISHED || stepName === OrderProgressBarStepName.CANCELLATION_FAILED
 
@@ -71,12 +77,13 @@ export function RenderProgressTopSection({
     surplusPercentValue,
     randomBenefit,
     shouldShowSurplus,
+    hideRandomBenefit,
     auctionValidFrom: stepName === OrderProgressBarStepName.INITIAL ? auctionValidFrom : undefined,
   }
 
   return (
     <>
-      {isFinishedStep && (!disablePostTradeTips || shouldShowSurplus) && (
+      {isFinishedStep && (!disablePostTradeTips || shouldShowSurplus) && !hideBenefitCard && (
         <FinishedStepContentSection style={cssVariables as React.CSSProperties}>
           <ProgressContent {...progressContentProps} />
         </FinishedStepContentSection>
@@ -101,6 +108,7 @@ function ProgressContent({
   surplusPercentValue,
   randomBenefit,
   shouldShowSurplus,
+  hideRandomBenefit,
   auctionValidFrom,
 }: ProgressContentProps): ReactNode {
   const skipLayoutGate =
@@ -116,6 +124,7 @@ function ProgressContent({
       surplusPercentValue={surplusPercentValue}
       randomBenefit={randomBenefit}
       shouldShowSurplus={shouldShowSurplus}
+      hideRandomBenefit={hideRandomBenefit}
       auctionValidFrom={auctionValidFrom}
     />
   ) : null

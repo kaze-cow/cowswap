@@ -42,6 +42,8 @@ const AddressWrapper = styled.span`
   font-weight: 400;
   color: var(${UI.COLOR_TEXT_OPACITY_50});
   opacity: ${Opacity.full};
+  /* dung.fun force-lowercases all UI text; addresses are case-sensitive (Solana Base58) */
+  text-transform: none !important;
 `
 
 export function ClickableAddress(props: ClickableAddressProps): ReactNode {

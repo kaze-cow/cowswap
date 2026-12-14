@@ -25,6 +25,7 @@ import {
 import { useGetTradeUrlParams, useTradeRouteContext } from 'modules/trade'
 
 import { isDungfunBrand } from 'common/brand/brand.constants'
+import { DUNG_MENU_BAR_COLORS } from 'common/brand/dungTheme'
 import { APP_HEADER_ELEMENT_ID } from 'common/constants/common'
 import { Routes } from 'common/constants/routes'
 import { useIsInternationalizationEnabled } from 'common/hooks/featureFlags/useIsInternationalizationEnabled'
@@ -143,6 +144,7 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
       defaultFillDark="rgba(222, 227, 230, 0.4)"
       hoverBackgroundDark={'#18193B'}
       {...(isViceTheme(customTheme) ? VICE_MENU_BAR_COLORS : undefined)}
+      {...(isDungfunBrand() ? DUNG_MENU_BAR_COLORS : undefined)}
       id={APP_HEADER_ELEMENT_ID}
       languageNavItems={languageNavItems}
       logoHref={logoHref}
@@ -150,7 +152,7 @@ export function AppMenu({ children, customTheme: overriddenCustomTheme }: AppMen
       persistentAdditionalContent={isMobile ? null : <HideMobile>{children}</HideMobile>} // This will stay at its original location
       productVariant={PRODUCT_VARIANT}
       settingsNavItems={settingsNavItems}
-      showGlobalSettings
+      showGlobalSettings={settingsNavItems.length > 0}
       isInternationalizationEnabled={isInternationalizationEnabled}
       isRwaEnabled={!!isRwaEnabled}
     />

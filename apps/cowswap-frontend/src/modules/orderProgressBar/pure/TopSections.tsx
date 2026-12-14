@@ -33,6 +33,7 @@ interface FinishedCancellationFailedTopSectionProps extends BaseTopSectionProps 
   shouldShowSurplus?: boolean | null
   surplusPercentValue: string
   randomBenefit: string
+  hideRandomBenefit?: boolean
 }
 
 interface InitialTopSectionProps extends BaseTopSectionProps {
@@ -126,6 +127,7 @@ export function FinishedCancellationFailedTopSection({
   shouldShowSurplus,
   surplusPercentValue,
   randomBenefit,
+  hideRandomBenefit = false,
 }: FinishedCancellationFailedTopSectionProps): ReactNode {
   return (
     <ProgressImageWrapper stepName={stepName}>
@@ -140,7 +142,7 @@ export function FinishedCancellationFailedTopSection({
               shouldShowSurplus={shouldShowSurplus}
               surplusPercentValue={surplusPercentValue}
             />
-          ) : (
+          ) : hideRandomBenefit ? null : (
             <NoSurplus randomBenefit={randomBenefit} />
           )}
         </styledEl.FinishedTagLine>

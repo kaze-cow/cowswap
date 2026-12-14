@@ -15,6 +15,8 @@ import * as styledEl from './styled'
 const ExternalLinkStyled = styled(ExternalLink)`
   text-decoration: underline;
   color: inherit;
+  /* dung.fun force-lowercases all UI text; addresses are case-sensitive (Solana Base58) */
+  text-transform: none !important;
 `
 
 export interface ImportTokenModalProps {

@@ -1,5 +1,5 @@
 import { useAtomValue } from 'jotai'
-import { ReactNode, useMemo } from 'react'
+import { lazy, ReactNode, Suspense, useMemo } from 'react'
 
 import { Nullish, UiOrderType } from '@cowprotocol/types'
 import { useWalletInfo } from '@cowprotocol/wallet'
@@ -34,6 +34,7 @@ import { getSwapMaximumSellAmount } from 'modules/tradeFormValidation'
 import { isQuoteExpired, useTradeQuote, useTradeQuoteCounter } from 'modules/tradeQuote'
 import { HighFeeWarning, RowDeadline, RowQuoteId } from 'modules/tradeWidgetAddons'
 
+import { isDungfunBrand } from 'common/brand/brand.constants'
 import { useRateInfoParams } from 'common/hooks/useRateInfoParams'
 import { CurrencyPreviewInfo } from 'common/pure/CurrencyAmountPreview'
 import { RateInfo } from 'common/pure/RateInfo'
@@ -44,6 +45,12 @@ import { useLabelsAndTooltips } from './useLabelsAndTooltips'
 import { buildSwapBridgeClickEvent, useSwapBridgeClickEventData } from '../../hooks/useSwapBridgeClickEvent'
 import { useSwapDerivedState } from '../../hooks/useSwapDerivedState'
 import { useSwapDeadlineState } from '../../hooks/useSwapSettings'
+
+// dung.fun brand theatre for the submitted order screen (dead-code-eliminated in cowswap builds)
+const DungfunOrderStatus =
+  process.env['REACT_APP_BRAND'] === 'dungfun'
+    ? lazy(() => import('modules/dungfun/orderStatus').then((m) => ({ default: m.DungfunOrderStatus })))
+    : null
 
 export interface SwapConfirmModalProps {
   doTrade(): Promise<false | void>
@@ -96,7 +103,13 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
   const quoteResponse = quoteError ? undefined : quote?.quoteResults.quoteResponse
 
   const rateInfoParams = useRateInfoParams(inputCurrencyInfo.amount, outputCurrencyInfo.amount)
-  const submittedContent = <OrderSubmittedContent onDismiss={tradeConfirmActions.onDismiss} />
+  const submittedContent = DungfunOrderStatus ? (
+    <Suspense fallback={null}>
+      <DungfunOrderStatus onDismiss={tradeConfirmActions.onDismiss} />
+    </Suspense>
+  ) : (
+    <OrderSubmittedContent onDismiss={tradeConfirmActions.onDismiss} />
+  )
   const labelsAndTooltips = useLabelsAndTooltips()
   const isRewardsRowEnabled = useIsRewardsRowEnabled()
 
@@ -223,7 +236,7 @@ export function SwapConfirmModal(props: SwapConfirmModalProps): ReactNode {
                     protocolFeeWaived={frozenProtocolFeeWaived}
                     trackProtocolFee={isWaitAndSaveAvailable}
                   >
-                    {isRewardsRowEnabled && <AffiliateTraderRewardsRow />}
+                    {isRewardsRowEnabled && !isDungfunBrand() && <AffiliateTraderRewardsRow />}
                     <RowDeadline deadline={frozenDeadline} />
                     <RowQuoteId
                       quoteId={frozenQuoteResponse?.id}

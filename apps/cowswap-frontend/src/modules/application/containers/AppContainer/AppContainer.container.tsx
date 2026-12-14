@@ -21,6 +21,7 @@ import { useInjectedWidgetMetaData } from 'modules/injectedWidget'
 import { useSpeechBubbleNotification } from 'modules/notifications'
 import { useInitializeUtm } from 'modules/utm'
 
+import { isDungfunBrand } from 'common/brand/brand.constants'
 import { BANNER_IDS } from 'common/constants/banners'
 import { CoWAmmBanner } from 'common/containers/CoWAmmBanner'
 import { InvalidLocalTimeWarning } from 'common/containers/InvalidLocalTimeWarning'
@@ -44,10 +45,6 @@ import { NetworkAndAccountControls } from '../NetworkAndAccountControls/NetworkA
 const DungfunBarnyardBackground =
   process.env['REACT_APP_BRAND'] === 'dungfun'
     ? lazy(() => import('modules/dungfun/barnyard').then((m) => ({ default: m.BarnyardBackground })))
-    : null
-const DungfunHaulOverlay =
-  process.env['REACT_APP_BRAND'] === 'dungfun'
-    ? lazy(() => import('modules/dungfun/haul').then((m) => ({ default: m.DungfunHaulOverlay })))
     : null
 
 interface AppContainerProps {
@@ -161,11 +158,6 @@ export function AppContainer({ children }: AppContainerProps): ReactNode {
         </styledEl.BodyWrapper>
 
         <SnowfallOverlay show={showSnowfall} isMobile={isMobile} darkMode={darkMode} />
-        {DungfunHaulOverlay ? (
-          <Suspense fallback={null}>
-            <DungfunHaulOverlay />
-          </Suspense>
-        ) : null}
         <FooterSection
           show={!isInjectedWidgetMode && !isFullBleed}
           showCowSpeechBubble={shouldRenderCowSpeechBubble}
@@ -178,7 +170,7 @@ export function AppContainer({ children }: AppContainerProps): ReactNode {
 
         {/* Render MobileHeaderControls outside of MenuBar on mobile */}
         {isMobile && !isInjectedWidgetMode && networkAndAccountControls}
-        <AffiliateTraderModal />
+        {isDungfunBrand() ? null : <AffiliateTraderModal />}
       </styledEl.AppWrapper>
     </PageBackgroundContext.Provider>
   )

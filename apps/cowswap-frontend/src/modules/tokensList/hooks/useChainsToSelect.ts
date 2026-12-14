@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 
 import { CHAIN_INFO } from '@cowprotocol/common-const'
 import { useIsBridgingEnabled } from '@cowprotocol/common-hooks'
-import { SupportedChainId } from '@cowprotocol/cow-sdk'
+import { isSolanaChain, SupportedChainId } from '@cowprotocol/cow-sdk'
 import { isNetworkSwitchUnsupportedAtom, useWalletInfo } from '@cowprotocol/wallet'
 
 import { useBridgeSupportedNetworks, useRoutesAvailability } from 'entities/bridgeProvider'
@@ -11,6 +11,7 @@ import { useInjectedWidgetParams } from 'entities/injectedWidget'
 
 import { Field } from 'legacy/state/types'
 
+import { isDungfunBrand } from 'common/brand/brand.constants'
 import { TradeType } from 'common/modules/tradeNavigation'
 
 import { useSelectTokenWidgetState } from './useSelectTokenWidgetState'
@@ -56,7 +57,13 @@ export function useChainsToSelect(): ChainsToSelectState | undefined {
     destinationChainIds,
   )
 
+  // dung.fun: Solana is a bridge-only destination (no bridging out), so every
+  // other chain in the list would render disabled — hide the list instead
+  const shouldHideChainsList = isDungfunBrand() && isSolanaChain(sourceChainId)
+
   return useMemo(() => {
+    if (shouldHideChainsList) return undefined
+
     // TODO: Limit/TWAP orders currently disable chain selection; revisit when SC wallet bridging supports advanced trades.
     if (!field || !chainId || !sourceChainId || !isBridgingEnabled || isAdvancedTradeType) return undefined
 
@@ -93,6 +100,7 @@ export function useChainsToSelect(): ChainsToSelectState | undefined {
     isAdvancedTradeType,
     routesAvailability,
     shouldHideNetworkSelector,
+    shouldHideChainsList,
     allowedChainIds,
   ])
 }

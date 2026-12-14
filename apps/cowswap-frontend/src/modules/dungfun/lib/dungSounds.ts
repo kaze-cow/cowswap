@@ -1,6 +1,22 @@
+import gunshotSrc from './assets/gunshot.mp3'
+
 type AudioCtor = typeof AudioContext
 
 let audioCtx: AudioContext | null = null
+let gunshotBuffer: AudioBuffer | null = null
+
+// fetched as soon as this module loads so the first bang is never delayed
+const gunshotData: Promise<ArrayBuffer | null> = fetch(gunshotSrc)
+  .then((response) => response.arrayBuffer())
+  .catch((): ArrayBuffer | null => null)
+
+/**
+ * Warms the starting-gun sample (fetch only; decoding happens on first play).
+ * Called on app mount by the barnyard layer.
+ */
+export function preloadGunshot(): void {
+  void gunshotData
+}
 
 function getCtx(): AudioContext | null {
   if (typeof window === 'undefined') return null
@@ -14,10 +30,19 @@ function getCtx(): AudioContext | null {
   return audioCtx
 }
 
-function noiseBurst(dur: number, vol: number, filterType: BiquadFilterType, f0: number, f1: number): void {
+function noiseBurst(
+  dur: number,
+  vol: number,
+  filterType: BiquadFilterType,
+  f0: number,
+  f1: number,
+  attack = 0.04,
+  decay?: number,
+  delay = 0,
+): void {
   const ctx = getCtx()
   if (!ctx) return
-  const t = ctx.currentTime
+  const t = ctx.currentTime + delay
   const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate)
   const data = buf.getChannelData(0)
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
@@ -29,15 +54,25 @@ function noiseBurst(dur: number, vol: number, filterType: BiquadFilterType, f0: 
   filter.frequency.exponentialRampToValueAtTime(f1, t + dur)
   const g = ctx.createGain()
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.04)
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+  g.gain.exponentialRampToValueAtTime(vol, t + attack)
+  // ~7 time constants of exponential decay reach the silence floor
+  const decayDur = Math.min(decay ? decay * 7 : dur - attack, dur - attack)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + attack + decayDur)
   src.connect(filter)
   filter.connect(g)
   g.connect(ctx.destination)
   src.start(t)
 }
 
-function tone(freqFrom: number, freqTo: number, dur: number, type: OscillatorType, vol: number, delay = 0): void {
+function tone(
+  freqFrom: number,
+  freqTo: number,
+  dur: number,
+  type: OscillatorType,
+  vol: number,
+  delay = 0,
+  attack = 0.015,
+): void {
   const ctx = getCtx()
   if (!ctx) return
   const t = ctx.currentTime + delay
@@ -47,7 +82,7 @@ function tone(freqFrom: number, freqTo: number, dur: number, type: OscillatorTyp
   o.frequency.setValueAtTime(freqFrom, t)
   if (freqTo !== freqFrom) o.frequency.exponentialRampToValueAtTime(freqTo, t + dur)
   g.gain.setValueAtTime(0.0001, t)
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.015)
+  g.gain.exponentialRampToValueAtTime(vol, t + attack)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
   o.connect(g)
   g.connect(ctx.destination)
@@ -89,5 +124,52 @@ export const dungSounds = {
 
   beep(): void {
     tone(1000, 1000, 0.12, 'sine', 0.07)
+  },
+
+  gunshot(): void {
+    // real CC0 recording (freesound 399267); the synth bang is the fallback
+    const ctx = getCtx()
+    if (!ctx) return
+
+    const play = (): void => {
+      if (!gunshotBuffer) return
+      const src = ctx.createBufferSource()
+      src.buffer = gunshotBuffer
+      const g = ctx.createGain()
+      g.gain.value = 0.85
+      src.connect(g)
+      g.connect(ctx.destination)
+      src.start()
+    }
+
+    const synthFallback = (): void => {
+      noiseBurst(0.08, 0.9, 'highpass', 1400, 1400, 0.001, 0.01)
+      noiseBurst(0.18, 0.6, 'lowpass', 4500, 1000, 0.0015, 0.025)
+      noiseBurst(0.5, 0.45, 'lowpass', 700, 120, 0.002, 0.07)
+      tone(140, 55, 0.25, 'sine', 0.3, 0, 0.002)
+      noiseBurst(1.1, 0.25, 'lowpass', 900, 120, 0.008, 0.16)
+      noiseBurst(1.45, 0.12, 'lowpass', 400, 70, 0.015, 0.2)
+    }
+
+    if (gunshotBuffer) {
+      play()
+      return
+    }
+
+    void gunshotData
+      .then((data) => {
+        if (!data) {
+          synthFallback()
+          return
+        }
+        void ctx
+          .decodeAudioData(data)
+          .then((buffer) => {
+            gunshotBuffer = buffer
+            play()
+          })
+          .catch(synthFallback)
+      })
+      .catch(synthFallback)
   },
 }

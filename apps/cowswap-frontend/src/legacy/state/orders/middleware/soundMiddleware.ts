@@ -26,8 +26,13 @@ const isBatchExpireOrderAction = isAnyOf(OrderActions.expireOrdersBatch)
 const isBatchCancelOrderAction = isAnyOf(OrderActions.cancelOrdersBatch)
 // const isBatchPresignOrders = isAnyOf(OrderActions.preSignOrders)
 
-// TODO: Reduce function complexity by extracting logic
-// eslint-disable-next-line complexity
+interface OrderSound {
+  type: OrderSoundType
+  buyToken?: SoundBuyToken
+}
+
+type OrderSoundType = 'SEND' | 'SUCCESS' | 'ERROR'
+
 export const soundMiddleware: Middleware<Record<string, unknown>, AppState> = (store) => (next) => (action) => {
   const result = next(action)
 
@@ -49,27 +54,10 @@ export const soundMiddleware: Middleware<Record<string, unknown>, AppState> = (s
     }
   }
 
-  let cowSound
-  if (isPendingOrderAction(action)) {
-    if (_shouldPlayPendingOrderSound(action.payload)) {
-      cowSound = getCowSoundSend(action.payload.order.outputToken)
-    }
-  } else if (isBatchFulfillOrderAction(action)) {
-    cowSound = getCowSoundSuccess(_getFulfilledBuyToken(action.payload))
-  } else if (isBatchExpireOrderAction(action)) {
-    if (_shouldPlayExpiredOrderSound(action.payload, store)) {
-      cowSound = getCowSoundError()
-    }
-  } else if (isBatchCancelOrderAction(action)) {
-    cowSound = getCowSoundError()
-  } else if (isUpdateOrderAction(action)) {
-    cowSound = _getUpdatedOrderSound(action.payload)
-  }
+  const orderSound = getOrderSound(action, store)
 
-  if (cowSound && process.env['REACT_APP_BRAND'] !== 'dungfun') {
-    cowSound.play().catch((e) => {
-      console.error('🐮 Moooooo sound cannot be played', e)
-    })
+  if (orderSound) {
+    playOrderSound(orderSound)
   }
 
   return result
@@ -79,12 +67,10 @@ function _getFulfilledBuyToken({ chainId, orders }: FulfillOrdersBatchParams): S
   return orders.map((order) => ({ chainId, address: order.buyToken })).find(isFartcoin)
 }
 
-// TODO: Add proper return type annotation
-// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
-function _getUpdatedOrderSound(payload: UpdateOrderParams) {
+function _getUpdatedOrderSound(payload: UpdateOrderParams): OrderSound | undefined {
   if (!payload.order.isHidden) {
     // Trigger COW sound when an order is being updated to a non-hidden state
-    return getCowSoundSend(payload.order.outputToken)
+    return { type: 'SEND', buyToken: payload.order.outputToken }
   }
   return undefined
 }
@@ -106,4 +92,58 @@ function _shouldPlayExpiredOrderSound(
 function _shouldPlayPendingOrderSound(payload: AddPendingOrderParams): boolean {
   // Only play COW sound if added pending order is not hidden
   return !payload.order.isHidden
+}
+
+function getCowSound(type: OrderSoundType, buyToken: SoundBuyToken | undefined): HTMLAudioElement {
+  if (type === 'SEND') return getCowSoundSend(buyToken)
+  if (type === 'SUCCESS') return getCowSoundSuccess(buyToken)
+  return getCowSoundError()
+}
+
+function getOrderSound(
+  action: AnyAction,
+  store: MiddlewareAPI<Dispatch<AnyAction>, { orders: OrdersState }>,
+): OrderSound | undefined {
+  if (isPendingOrderAction(action)) {
+    return _shouldPlayPendingOrderSound(action.payload)
+      ? { type: 'SEND', buyToken: action.payload.order.outputToken }
+      : undefined
+  }
+
+  if (isBatchFulfillOrderAction(action)) {
+    return { type: 'SUCCESS', buyToken: _getFulfilledBuyToken(action.payload) }
+  }
+
+  if (isBatchExpireOrderAction(action)) {
+    return _shouldPlayExpiredOrderSound(action.payload, store) ? { type: 'ERROR' } : undefined
+  }
+
+  if (isBatchCancelOrderAction(action)) {
+    return { type: 'ERROR' }
+  }
+
+  if (isUpdateOrderAction(action)) {
+    return _getUpdatedOrderSound(action.payload)
+  }
+
+  return undefined
+}
+
+function playOrderSound({ type, buyToken }: OrderSound): void {
+  if (process.env['REACT_APP_BRAND'] === 'dungfun') {
+    // dung.fun replaces the cow sounds with the barn synth; the lazy import keeps
+    // the dungfun module out of cowswap bundles
+    void import('modules/dungfun/lib/dungSounds').then(({ dungSounds }) => {
+      if (type === 'SEND') return dungSounds.gunshot()
+      if (type === 'SUCCESS') return dungSounds.win()
+      return dungSounds.sad()
+    })
+    return
+  }
+
+  getCowSound(type, buyToken)
+    ?.play()
+    .catch((e) => {
+      console.error('🐮 Moooooo sound cannot be played', e)
+    })
 }

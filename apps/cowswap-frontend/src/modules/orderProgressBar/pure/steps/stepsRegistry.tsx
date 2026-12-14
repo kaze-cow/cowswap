@@ -98,6 +98,8 @@ function FinishedStepWrapper(props: OrderProgressBarProps): ReactNode {
       onDismiss={props.onDismiss}
       solverCompetitionPending={props.solverCompetitionPending}
       waitAndSave={props.waitAndSave}
+      hideTokenPair={props.hideTokenPair}
+      hideAuctionResult={props.hideAuctionResult}
     >
       <RenderProgressTopSection
         {...props}

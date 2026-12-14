@@ -1,5 +1,4 @@
-.dung-scope,
-.dung-scope .overlay {
+.dung-scope {
   --dung-soil-950: #0f0904;
   --dung-soil-900: #160e07;
   --dung-soil-800: #20140a;
@@ -107,36 +106,81 @@
   color: var(--dung-cream-dim);
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
+.dung-haul-inline {
+  width: 100%;
   display: grid;
   place-items: center;
-  background: rgba(10, 6, 2, 0.82);
-  backdrop-filter: blur(5px);
+  animation: dung-rise-in 0.3s ease;
 }
 
-.overlay.fade {
-  transition: opacity 0.35s;
-  opacity: 0;
+.dung-haul-inline .dung-stage {
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
 }
 
 .dung-stage-wrap {
-  width: 520px;
+  width: 460px;
   height: 300px;
-  transform-origin: center center;
 }
 
 .dung-stage {
   position: relative;
-  width: 520px;
+  width: 460px;
   height: 300px;
   overflow: hidden;
   background: radial-gradient(60% 80% at 50% 20%, #2b1b0e, #1a1007);
   border: 1px solid var(--dung-bark);
   border-radius: 22px;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+}
+
+.dung-haul-caption {
+  position: absolute;
+  bottom: 4px;
+  z-index: 7;
+  width: 150px;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  line-height: 1.15;
+}
+
+.dung-haul-caption-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--dung-cream-faint);
+}
+
+.dung-haul-caption-amount {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dung-cream-dim);
+  white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.dung-haul-caption-left {
+  left: 70px;
+}
+
+.dung-haul-caption-right {
+  left: 390px;
+}
+
+.dung-haul-caption-right .dung-haul-caption-amount {
+  color: var(--dung-hay);
+}
+
+.dung-haul-mid-arrow {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  z-index: 7;
+  transform: translateX(-50%);
+  color: var(--dung-hay);
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 .dung-batch-note {
@@ -160,22 +204,22 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 34px;
+  height: 46px;
   background: linear-gradient(180deg, #241604, #160d04);
   border-top: 2px solid #3b2613;
 }
 
 .dung-bucket {
   position: absolute;
-  bottom: 34px;
-  left: 30px;
+  bottom: 46px;
+  left: 14px;
   width: 112px;
   height: 104px;
   z-index: 2;
 }
 
 .dung-bucket-right {
-  left: 378px;
+  left: 334px;
 }
 
 .dung-bucket-rim {
@@ -220,10 +264,15 @@
 .dung-bucket-label {
   position: absolute;
   left: 50%;
-  top: 58%;
+  /* pinned above the rim so the fill animation underneath stays visible */
+  top: -28px;
   z-index: 4;
   white-space: nowrap;
-  transform: translate(-50%, -50%) rotate(-2deg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transform: translate(-50%, 0) rotate(-2deg);
   background: #efe3c6;
   color: #4a3218;
   font-weight: 700;
@@ -242,16 +291,16 @@
 
 @keyframes dung-label-bounce {
   0% {
-    transform: translate(-50%, -50%) rotate(-2deg) scale(1);
+    transform: translate(-50%, 0) rotate(-2deg) scale(1);
   }
   40% {
-    transform: translate(-50%, -50%) rotate(-2deg) scale(1.18, 0.85);
+    transform: translate(-50%, 0) rotate(-2deg) scale(1.18, 0.85);
   }
   70% {
-    transform: translate(-50%, -50%) rotate(-2deg) scale(0.94, 1.08);
+    transform: translate(-50%, 0) rotate(-2deg) scale(0.94, 1.08);
   }
   100% {
-    transform: translate(-50%, -50%) rotate(-2deg) scale(1);
+    transform: translate(-50%, 0) rotate(-2deg) scale(1);
   }
 }
 
@@ -317,8 +366,8 @@
 
 .dung-shovel {
   position: absolute;
-  left: 237px;
-  bottom: 40px;
+  left: 207px;
+  bottom: 52px;
   width: 46px;
   height: 140px;
   z-index: 6;
@@ -354,41 +403,21 @@
   bottom: 8px;
 }
 
+/* flies drawn like the barnyard background; flight paths wander randomly */
 .dung-fly {
   position: absolute;
   z-index: 8;
-  font-size: 15px;
   pointer-events: none;
-  animation: dung-buzz 3.2s ease-in-out infinite alternate;
 }
 
 .dung-fly-1 {
-  left: 120px;
+  left: 100px;
   bottom: 150px;
 }
 
 .dung-fly-2 {
-  left: 330px;
+  left: 290px;
   bottom: 170px;
-  animation-delay: -1.6s;
-}
-
-@keyframes dung-buzz {
-  0% {
-    transform: translate(0, 0) rotate(-8deg);
-  }
-  25% {
-    transform: translate(14px, -10px) rotate(6deg);
-  }
-  50% {
-    transform: translate(-8px, -16px) rotate(-4deg);
-  }
-  75% {
-    transform: translate(10px, 6px) rotate(10deg);
-  }
-  100% {
-    transform: translate(-12px, 4px) rotate(-6deg);
-  }
 }
 
 .dung-stats {
@@ -424,10 +453,6 @@
   font-size: 15px;
   font-weight: 700;
   color: var(--dung-cream);
-}
-
-.dung-race-card {
-  margin-bottom: 16px;
 }
 
 .dung-race-head {
@@ -488,16 +513,18 @@
   left: 2%;
   font-size: 25px;
   line-height: 1;
+  /* the emoji faces left by default: flip it so it races towards the finish */
+  transform: scaleX(-1);
   animation: dung-tractor-bob 0.9s ease-in-out infinite;
 }
 
 @keyframes dung-tractor-bob {
   0%,
   100% {
-    transform: translateY(0);
+    transform: scaleX(-1) translateY(0);
   }
   50% {
-    transform: translateY(-2px);
+    transform: scaleX(-1) translateY(-2px);
   }
 }
 
@@ -511,6 +538,9 @@
 
 .dung-race-winner {
   margin-top: 14px;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
   background: rgba(139, 184, 79, 0.12);
   border: 1px solid rgba(139, 184, 79, 0.4);
   border-radius: 12px;
@@ -519,6 +549,26 @@
   color: var(--dung-cream);
   animation: dung-rise-in 0.3s ease;
   line-height: 1.5;
+}
+
+.dung-race-winner b {
+  color: var(--dung-hay-bright);
+}
+
+.dung-race-card .dung-race-winner {
+  margin-top: 12px;
+}
+
+.dung-lane.winner .dung-lane-info b {
+  color: var(--dung-hay-bright);
+}
+
+.dung-lane.winner .dung-lane-track {
+  border-bottom-color: rgba(227, 168, 60, 0.55);
+}
+
+.dung-lane.winner .dung-tractor {
+  text-shadow: 0 0 14px rgba(246, 197, 81, 0.9);
 }
 
 @keyframes dung-rise-in {
@@ -1151,10 +1201,6 @@
   }
 }
 
-.dung-hidden {
-  display: none !important;
-}
-
 .dung-barnyard-bg {
   position: fixed;
   inset: 0;
@@ -1168,6 +1214,10 @@
   height: 100%;
   object-fit: cover;
   display: block;
+  /* dissolve the bottom of the scene into the page background instead of
+     ending the illustration on a hard floor line */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 92%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 62%, transparent 92%);
 }
 
 .dung-barnyard-veil {
@@ -1175,28 +1225,7 @@
   inset: 0;
   background:
     radial-gradient(120% 90% at 50% 40%, transparent 40%, rgba(15, 9, 4, 0.55) 100%),
-    linear-gradient(180deg, rgba(15, 9, 4, 0.66) 0%, rgba(15, 9, 4, 0.38) 42%, rgba(15, 9, 4, 0.72) 100%);
-}
-
-.dung-race-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  display: grid;
-  place-items: center;
-  background: rgba(10, 6, 2, 0.6);
-  backdrop-filter: blur(3px);
-  animation: dung-rise-in 0.3s ease;
-  pointer-events: none;
-}
-
-.dung-race-stage {
-  width: min(560px, 92vw);
-  background: linear-gradient(180deg, #2b1b0e, #1a1007);
-  border: 1px solid var(--dung-bark);
-  border-radius: 22px;
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
-  padding: 20px 22px;
+    linear-gradient(180deg, rgba(15, 9, 4, 0.66) 0%, rgba(15, 9, 4, 0.38) 42%, rgba(15, 9, 4, 0.72) 70%, #160e07 92%);
 }
 
 .dung-race-title {
@@ -1207,9 +1236,213 @@
   margin-bottom: 16px;
 }
 
+.dung-race-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #2b1b0e, #1a1007);
+  border: 1px solid var(--dung-bark);
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  padding: 16px 18px 14px;
+  animation: dung-rise-in 0.3s ease;
+}
+
+.dung-race-card .dung-race-title {
+  margin-bottom: 10px;
+}
+
+.dung-race-card .dung-track {
+  gap: 8px;
+}
+
+.dung-race-card .dung-lane {
+  gap: 3px;
+}
+
+.dung-race-card .dung-lane-track {
+  height: 30px;
+}
+
+.dung-race-card .dung-tractor {
+  font-size: 22px;
+}
+
+.dung-race-card .dung-race-note {
+  margin-top: 10px;
+}
+
+.dung-results {
+  width: 100%;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #2b1b0e, #1a1007);
+  border: 1px solid var(--dung-bark);
+  border-radius: 18px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  padding: 16px 18px 18px;
+  animation: dung-rise-in 0.3s ease;
+}
+
+.dung-results-title {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--dung-hay);
+  margin-bottom: 14px;
+}
+
+.dung-results-rows {
+  display: grid;
+  /* one shared grid: identical lane/name/amount columns for every row, so
+     tractors line up consistently regardless of name lengths */
+  grid-template-columns: minmax(0, 1fr) minmax(96px, 148px) minmax(72px, max-content);
+  gap: 12px 10px;
+  align-items: center;
+}
+
+.dung-results-row {
+  display: contents;
+}
+
+.dung-results-lane {
+  position: relative;
+  height: 32px;
+  border-bottom: 2px dashed rgba(90, 59, 30, 0.6);
+}
+
+.dung-results-tractor {
+  position: absolute;
+  bottom: 2px;
+  font-size: 20px;
+  line-height: 1;
+  /* flip the left-facing emoji and anchor it nose-first at its position */
+  transform: translateX(-100%) scaleX(-1);
+}
+
+.dung-results-smoke {
+  position: absolute;
+  bottom: 8px;
+  font-size: 13px;
+  transform: translateX(-100%);
+  opacity: 0.8;
+}
+
+.dung-results-lane .dung-finish {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+.dung-results-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.dung-results-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dung-cream-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dung-results-amount {
+  justify-self: end;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--dung-hay);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dung-results-row.winner .dung-results-lane {
+  border-bottom-color: rgba(227, 168, 60, 0.55);
+}
+
+.dung-results-row.winner .dung-results-tractor {
+  text-shadow: 0 0 14px rgba(246, 197, 81, 0.9);
+}
+
+.dung-results-row.winner .dung-results-name {
+  color: var(--dung-hay-bright);
+}
+
+.dung-results-row.broken .dung-results-tractor {
+  opacity: 0.45;
+  filter: grayscale(0.8);
+}
+
+.dung-results-row.broken .dung-results-name {
+  color: var(--dung-cream-faint);
+}
+
+.dung-results-broke {
+  color: var(--dung-cream-faint);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dung-results-delta {
+  color: var(--dung-cream-faint);
+  font-weight: 600;
+}
+
 .dung-race-note {
   text-align: center;
   font-size: 12px;
   color: var(--dung-cream-faint);
   margin-top: 14px;
+}
+
+@media (max-width: 480px) {
+  .dung-race-card {
+    padding: 12px 12px 10px;
+  }
+
+  .dung-race-card .dung-lane-track {
+    height: 26px;
+  }
+
+  .dung-race-card .dung-tractor {
+    font-size: 19px;
+  }
+
+  .dung-race-winner {
+    padding: 8px 10px;
+    font-size: 12.5px;
+  }
+
+  .dung-results {
+    padding: 12px 12px 14px;
+  }
+
+  .dung-results-rows {
+    grid-template-columns: minmax(0, 1fr) minmax(84px, 120px) minmax(64px, max-content);
+    gap: 10px 8px;
+  }
+
+  .dung-results-lane {
+    height: 26px;
+  }
+
+  .dung-results-tractor {
+    font-size: 17px;
+  }
+
+  .dung-results-name {
+    font-size: 12px;
+  }
+
+  .dung-results-amount {
+    font-size: 12px;
+  }
+
+  .dung-race-winner,
+  .dung-race-note {
+    margin-top: 10px;
+  }
 }

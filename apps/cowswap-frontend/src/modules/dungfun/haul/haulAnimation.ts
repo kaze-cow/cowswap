@@ -1,17 +1,12 @@
 import { dungSounds } from '../lib/dungSounds'
 
-export interface HaulInfo {
-  sellSymbol: string
-  buySymbol: string
-}
-
 const HOME = 'translateX(0px) translateY(0px) rotate(0deg)'
-const AT_LEFT = 'translateX(-150px) translateY(-34px) rotate(22deg)'
-const DIPPED = 'translateX(-152px) translateY(26px) rotate(40deg)'
-const LIFTED = 'translateX(-148px) translateY(-48px) rotate(14deg)'
-const MID_AIR = 'translateX(140px) translateY(-120px) rotate(2deg)'
-const AT_RIGHT = 'translateX(174px) translateY(-44px) rotate(8deg)'
-const TIPPED = 'translateX(174px) translateY(-44px) rotate(-64deg)'
+const AT_LEFT = 'translateX(-136px) translateY(-34px) rotate(22deg)'
+const DIPPED = 'translateX(-138px) translateY(26px) rotate(40deg)'
+const LIFTED = 'translateX(-134px) translateY(-48px) rotate(14deg)'
+const MID_AIR = 'translateX(130px) translateY(-120px) rotate(2deg)'
+const AT_RIGHT = 'translateX(160px) translateY(-44px) rotate(8deg)'
+const TIPPED = 'translateX(160px) translateY(-44px) rotate(-64deg)'
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms))
 const finished = (animation: Animation): Promise<Animation | undefined> => animation.finished.catch(() => undefined)
@@ -21,27 +16,14 @@ export interface HaulRefs {
   shovel: HTMLDivElement
   fillSell: HTMLDivElement
   fillBuy: HTMLDivElement
-  labelSell: HTMLDivElement
   labelBuy: HTMLDivElement
   fallHost: HTMLDivElement
   poof: HTMLDivElement
 }
 
-export function finishHaul(overlay: HTMLDivElement, isCancelled: () => boolean, onDone: () => void): void {
-  overlay.classList.add('fade')
-  window.setTimeout(() => {
-    if (isCancelled()) return
-    overlay.classList.add('dung-hidden')
-    overlay.classList.remove('fade')
-    onDone()
-  }, 360)
-}
-
-export async function runHaulAnimation(refs: HaulRefs, haul: HaulInfo, isCancelled: () => boolean): Promise<void> {
-  const { shovel, batchNote, fillSell, fillBuy, labelSell, labelBuy, fallHost } = refs
+export async function runHaulAnimation(refs: HaulRefs, isCancelled: () => boolean): Promise<void> {
+  const { shovel, batchNote, fillSell, fillBuy, labelBuy, fallHost } = refs
   shovel.getAnimations().forEach((a) => a.cancel())
-  labelSell.textContent = shortSymbol(haul.sellSymbol)
-  labelBuy.textContent = shortSymbol(haul.buySymbol)
   labelBuy.classList.remove('bounce')
   fillSell.style.height = '68%'
   fillBuy.style.height = '5%'
@@ -68,9 +50,17 @@ export async function runHaulAnimation(refs: HaulRefs, haul: HaulInfo, isCancell
   await wait(800)
 }
 
-export function scaleStage(stageWrap: HTMLDivElement): void {
-  const scale = Math.min(1, (window.innerWidth - 32) / 540)
-  stageWrap.style.transform = `scale(${scale})`
+export const STAGE_WIDTH = 460
+export const STAGE_HEIGHT = 300
+
+export function scaleStage(stage: HTMLDivElement, stageWrap: HTMLDivElement): void {
+  const host = stageWrap.parentElement
+  const available = host ? host.clientWidth : window.innerWidth - 32
+  const scale = Math.min(1, available / STAGE_WIDTH)
+  stage.style.transform = `scale(${scale})`
+  stage.style.transformOrigin = 'top left'
+  stageWrap.style.width = `${Math.round(STAGE_WIDTH * scale)}px`
+  stageWrap.style.height = `${Math.round(STAGE_HEIGHT * scale)}px`
 }
 
 async function dumpPhase(refs: HaulRefs, isCancelled: () => boolean): Promise<boolean> {
@@ -150,10 +140,6 @@ async function scoopPhase(
     }),
   )
   return !isCancelled()
-}
-
-function shortSymbol(symbol: string): string {
-  return symbol.length > 7 ? `${symbol.slice(0, 6)}…` : symbol
 }
 
 function spawnFallBlob(host: HTMLDivElement): void {

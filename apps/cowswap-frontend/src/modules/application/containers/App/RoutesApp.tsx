@@ -23,6 +23,7 @@ import {
 } from 'modules/accountProxy'
 import { useIsGraffitiWallEnabled } from 'modules/graffitiWall'
 
+import { isDungfunBrand } from 'common/brand/brand.constants'
 import { Routes as RoutesEnum, RoutesValues } from 'common/constants/routes'
 import Account, { AccountOverview } from 'pages/Account'
 import { AccountProxy } from 'pages/Account/AccountProxy'
@@ -96,8 +97,12 @@ export function RoutesApp(): ReactNode {
       <Route path={RoutesEnum.ACCOUNT} element={<Account />}>
         <Route path={RoutesEnum.ACCOUNT} element={<AccountOverview />} />
         <Route path={RoutesEnum.ACCOUNT_TOKENS} element={<AccountTokensOverview />} />
-        <Route path={RoutesEnum.ACCOUNT_AFFILIATE_PARTNER} element={<AccountAffiliatePartner />} />
-        <Route path={RoutesEnum.ACCOUNT_AFFILIATE_TRADER} element={<AccountAffiliateTrader />} />
+        {isDungfunBrand() ? null : (
+          <>
+            <Route path={RoutesEnum.ACCOUNT_AFFILIATE_PARTNER} element={<AccountAffiliatePartner />} />
+            <Route path={RoutesEnum.ACCOUNT_AFFILIATE_TRADER} element={<AccountAffiliateTrader />} />
+          </>
+        )}
         <Route path="*" element={<AccountNotFound />} />
       </Route>
 

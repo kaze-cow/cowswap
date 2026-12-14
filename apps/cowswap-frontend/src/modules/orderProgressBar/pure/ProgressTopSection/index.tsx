@@ -22,6 +22,7 @@ export interface ProgressTopSectionProps {
   shouldShowSurplus: boolean | undefined | null
   surplusPercentValue: string
   randomBenefit: string
+  hideRandomBenefit?: boolean
   auctionValidFrom?: number
 }
 
@@ -40,6 +41,7 @@ export function ProgressTopSection({
   randomBenefit,
   shouldShowSurplus,
   surplusPercentValue,
+  hideRandomBenefit,
   auctionValidFrom,
 }: ProgressTopSectionProps) {
   if (stepName === 'initial') {
@@ -83,6 +85,7 @@ export function ProgressTopSection({
         shouldShowSurplus={shouldShowSurplus}
         surplusPercentValue={surplusPercentValue}
         randomBenefit={randomBenefit}
+        hideRandomBenefit={hideRandomBenefit}
       />
     )
   }

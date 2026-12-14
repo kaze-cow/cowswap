@@ -59,6 +59,8 @@ export interface TransactionSubmittedContentProps {
   orderProgressBarProps: OrderProgressBarProps
   navigateToNewOrderCallback?: (chainId: SupportedChainId, order?: Order, callback?: Command) => () => void
   successTitle?: ReactNode
+  statusContent?: ReactNode
+  deferFinishedStep?: boolean
 }
 
 // TODO: Break down this large function into smaller functions
@@ -73,6 +75,8 @@ export function TransactionSubmittedContent({
   orderProgressBarProps,
   navigateToNewOrderCallback,
   successTitle,
+  statusContent,
+  deferFinishedStep = false,
 }: TransactionSubmittedContentProps): ReactNode {
   const { order, isOrder, isCreating, isPending } = activityDerivedState || {}
   const failureReason = useAtomValue(orderFailureReasonsAtom)[order?.id ?? '']
@@ -113,7 +117,7 @@ export function TransactionSubmittedContent({
     )
   }
 
-  if (isFinishedProgressStep && showProgressBar && order) {
+  if (isFinishedProgressStep && !deferFinishedStep && showProgressBar && order) {
     return (
       <Modal.Root>
         <Modal.Header
@@ -129,6 +133,7 @@ export function TransactionSubmittedContent({
           }
         />
         <Modal.Content>
+          {statusContent}
           {progressBar}
           <WatchAssetInWallet
             shortLabel
@@ -181,12 +186,13 @@ export function TransactionSubmittedContent({
           {!isProgressBarSetup && <styledEl.Title>{getTitleStatus(activityDerivedState)}</styledEl.Title>}
           {showSafeSigningInfo && <GnosisSafeTxDetails chainId={chainId} activityDerivedState={activityDerivedState} />}
           {!isFinished &&
+            !statusContent &&
             (isSolanaChain(chainId) ? (
               <SolanaOrderStepper order={order} />
             ) : (
               <EthFlowStepper order={order} showProgressBar={!!showProgressBar} />
             ))}
-          {progressBar}
+          {statusContent ?? progressBar}
           <styledEl.ButtonGroup>
             <WatchAssetInWallet
               shortLabel

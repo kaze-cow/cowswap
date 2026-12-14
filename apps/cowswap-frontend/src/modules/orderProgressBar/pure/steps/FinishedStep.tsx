@@ -73,6 +73,8 @@ interface FinishedStepProps {
   onDismiss?: Command
   solverCompetitionPending?: boolean
   waitAndSave?: OrderProgressBarProps['waitAndSave']
+  hideTokenPair?: boolean
+  hideAuctionResult?: boolean
 }
 
 enum FinishedShareKind {
@@ -95,6 +97,8 @@ export function FinishedStep({
   onDismiss,
   solverCompetitionPending = false,
   waitAndSave,
+  hideTokenPair = false,
+  hideAuctionResult = false,
 }: FinishedStepProps): ReactNode {
   const { t } = useLingui()
   const { disablePostTradeTips } = useInjectedWidgetParams()
@@ -135,8 +139,8 @@ export function FinishedStep({
   const outcomeLoading = solverCompetitionPending || competitionPending || surplusPending
   const solversList = competitionPending ? [] : (solvers ?? [])
   const hasSolvers = solversList.length > 0
-  const showExpandedAuction = hasSolvers && !shouldShowSurplus && !showComparisonOutcome
-  const showCollapsedSolvers = !outcomeLoading && hasSolvers && !showExpandedAuction
+  const showExpandedAuction = hasSolvers && !shouldShowSurplus && !showComparisonOutcome && !hideAuctionResult
+  const showCollapsedSolvers = !outcomeLoading && hasSolvers && !showExpandedAuction && !hideAuctionResult
   const showShare = !outcomeLoading && (!disablePostTradeTips || celebrateWin)
   const shareContent = getFinishedShareContent({
     shouldShowSurplus,
@@ -156,7 +160,7 @@ export function FinishedStep({
       {showConfetti && <Confetti start={true} />}
       {cancellationFailed ? <CancellationFailedBanner /> : null}
 
-      <BaseTradeConfirmation tokenPair={tokenPair}>
+      <BaseTradeConfirmation tokenPair={hideTokenPair ? undefined : tokenPair}>
         {stepName === OrderProgressBarStepName.FINISHED ? (
           <TakeProfitPrompt order={order} onDismiss={onDismiss} />
         ) : null}

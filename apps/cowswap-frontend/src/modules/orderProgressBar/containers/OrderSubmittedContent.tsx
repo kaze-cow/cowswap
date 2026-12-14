@@ -19,9 +19,23 @@ interface OrderSubmittedContentProps {
   orderId?: string
   onDismiss: Command
   successTitle?: ReactNode
+  statusContent?: ReactNode
+  deferFinishedStep?: boolean
+  hideTokenPair?: boolean
+  hideAuctionResult?: boolean
+  hideRandomBenefit?: boolean
 }
 
-export function OrderSubmittedContent({ orderId, onDismiss, successTitle }: OrderSubmittedContentProps): ReactNode {
+export function OrderSubmittedContent({
+  orderId,
+  onDismiss,
+  successTitle,
+  statusContent,
+  deferFinishedStep,
+  hideTokenPair,
+  hideAuctionResult,
+  hideRandomBenefit,
+}: OrderSubmittedContentProps): ReactNode {
   const { chainId } = useWalletInfo()
   const { transactionHash } = useTradeConfirmState()
   const id = orderId ?? transactionHash ?? undefined
@@ -78,12 +92,17 @@ export function OrderSubmittedContent({ orderId, onDismiss, successTitle }: Orde
         ...orderProgressBarProps,
         solverCompetition,
         solverCompetitionPending,
+        hideTokenPair,
+        hideAuctionResult,
+        hideRandomBenefit,
         waitAndSave: loadSolverCompetition
           ? { outcome: waitAndSave.outcome, pending: waitAndSave.pending, strip: waitAndSave.strip }
           : undefined,
       }}
       navigateToNewOrderCallback={navigateToNewOrderCallback}
       successTitle={successTitle}
+      statusContent={statusContent}
+      deferFinishedStep={deferFinishedStep}
     />
   )
 }

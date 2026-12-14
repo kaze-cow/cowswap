@@ -39,6 +39,9 @@ export type OrderProgressBarProps = {
   isProgressBarSetup: boolean
   swapAndBridgeContext?: SwapAndBridgeContext
   isBridgingTrade: boolean
+  hideTokenPair?: boolean
+  hideAuctionResult?: boolean
+  hideRandomBenefit?: boolean
   waitAndSave?: {
     outcome?: WaitAndSaveOutcomeProps
     pending?: boolean

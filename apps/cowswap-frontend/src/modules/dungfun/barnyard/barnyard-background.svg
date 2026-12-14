@@ -66,10 +66,12 @@ svg.barn-svg {
       97.5% { transform: scaleY(0.08); }
     }
     .anim-blink {
+      transform-box: fill-box;
       transform-origin: center;
       animation: cow-blink 4.4s infinite;
     }
     .anim-blink-alt {
+      transform-box: fill-box;
       transform-origin: center;
       animation: cow-blink 3.6s infinite 1.2s;
     }
@@ -92,14 +94,6 @@ svg.barn-svg {
       transform-origin: 1765px 780px;
       animation: tail-wag 1.8s ease-in-out infinite;
     }
-    @keyframes steam-drift {
-      0% { opacity: 0; transform: translateY(0) scale(0.7); }
-      40% { opacity: 0.6; }
-      100% { opacity: 0; transform: translateY(-44px) scale(1.3); }
-    }
-    .anim-steam-1 { animation: steam-drift 3s ease-out infinite; }
-    .anim-steam-2 { animation: steam-drift 3.4s ease-out infinite 1.1s; }
-    .anim-steam-3 { animation: steam-drift 2.7s ease-out infinite 0.5s; }
     @keyframes fly-loop-a {
       0% { transform: translate(0, 0); }
       25% { transform: translate(7px, -9px); }
@@ -300,8 +294,10 @@ svg.barn-svg {
         </g>
       </g>
 
-      <!-- COW #2 (Brown Jersey Cow peeking over divider) -->
+      <!-- COW #2 (Brown Jersey Cow) -->
       <g id="cowButtercup">
+        <path d="M448 740 C442 635 452 540 510 518 C568 540 578 635 572 740 Z" fill="#c48243" class="cel-stroke-lg"/>
+        <path d="M462 572 C452 612 450 672 456 732 C472 700 480 632 482 576 C475 564 468 565 462 572 Z" fill="#a06a34"/>
         <g class="anim-chew-alt">
           <ellipse cx="510" cy="460" rx="52" ry="46" fill="#c48243" class="cel-stroke"/>
           <ellipse cx="445" cy="440" rx="26" ry="14" fill="#c48243" class="cel-stroke-sm" transform="rotate(-25 445 440)"/>
@@ -450,13 +446,6 @@ svg.barn-svg {
         <circle cx="1040" cy="840" r="5" fill="#f1c40f" stroke="#1f140c" stroke-width="2"/>
         <circle cx="1115" cy="830" r="4.5" fill="#f1c40f" stroke="#1f140c" stroke-width="2"/>
         <circle cx="1075" cy="790" r="4" fill="#f1c40f" stroke="#1f140c" stroke-width="2"/>
-
-        <!-- Steam Wisps Rising -->
-        <g stroke="#a38260" stroke-width="4.5" fill="none" stroke-linecap="round">
-          <path d="M1050 710 Q1040 680 1055 650 Q1070 620 1050 590" class="anim-steam-1"/>
-          <path d="M1085 700 Q1095 670 1080 640 Q1065 610 1085 580" class="anim-steam-2"/>
-          <path d="M1115 715 Q1125 685 1110 655 Q1095 625 1115 600" class="anim-steam-3"/>
-        </g>
       </g>
 
       <!-- Cow Pen Dung Pat -->
@@ -465,7 +454,6 @@ svg.barn-svg {
         <ellipse cx="490" cy="890" rx="42" ry="20" fill="url(#dungGrad)" class="cel-stroke"/>
         <ellipse cx="490" cy="882" rx="26" ry="12" fill="#5a371a" class="cel-stroke-sm"/>
         <circle cx="482" cy="888" r="3.5" fill="#f1c40f"/>
-        <path d="M490 870 Q482 850 495 830" stroke="#937253" stroke-width="3" fill="none" stroke-linecap="round" class="anim-steam-1"/>
       </g>
 
       <!-- Cartoon Buzzing Flies -->
